@@ -9,7 +9,7 @@ import { db } from '../db/db.js'
 import { seedFoodDatabase } from '../food/FoodDB.js'
 import { Skeleton, SkeletonCard } from '../shared/Skeleton.jsx'
 import SyncStatus from '../shared/SyncStatus.jsx'
-import { WeightIcon, DumbbellIcon } from '../shared/Icons.jsx'
+import { WeightIcon } from '../shared/Icons.jsx'
 
 function normalizeDate(raw) {
   if (!raw) return null
@@ -102,7 +102,6 @@ export default function Home() {
   const [supplements,  setSupplements]  = useState([])
   const [suppDone,     setSuppDone]     = useState({})
   const [stepsData,    setStepsData]    = useState(null)
-  const [workout,      setWorkout]      = useState(null)
   const [refreshKey,   setRefreshKey]   = useState(0)
   const [greeting,     setGreeting]     = useState('')
   const [dateLabel,    setDateLabel]    = useState('')
@@ -176,13 +175,6 @@ export default function Home() {
         .equals([user.id, freshToday])
         .first()
       setStepsData(steps || null)
-
-      const w = await db.workoutLogs
-        .where('[userId+date]')
-        .equals([user.id, freshToday])
-        .filter(w => w.status === 'complete')
-        .first()
-      setWorkout(w || null)
     } finally {
       setLoading(false)
     }
@@ -350,7 +342,6 @@ export default function Home() {
       <div style={{ display:'flex', gap:'8px' }}>
         {[
           { label:'Weight',  Icon:WeightIcon,   value: weight ? `${weightUnit === 'lbs' ? Math.round(weight*2.20462*10)/10 : weight} ${weightUnit}` : '—', onClick: openWeightEdit },
-          { label:'Workout', Icon:DumbbellIcon, value: workout ? (workout.name || 'Done').split(' ')[0] : 'Rest', onClick: null },
         ].map((stat) => (
           <button
             key={stat.label}
@@ -470,29 +461,6 @@ export default function Home() {
       )}
     </div>
   )
-}
-
-// ─── WorkoutStat ──────────────────────────────────────────────────────────────
-
-function WorkoutStat({ userId, date, compact }) {
-  const [workout, setWorkout] = useState(null)
-
-  useEffect(() => {
-    if (!userId || !date) return
-    db.workoutLogs
-      .where('[userId+date]')
-      .equals([userId, date])
-      .filter(w => w.status === 'complete')
-      .first()
-      .then(setWorkout)
-  }, [userId, date])
-
-  if (compact) {
-    const name = workout ? (workout.name || 'Done').split(' ')[0] : 'Rest'
-    return <div style={styles.stripVal}>{name}</div>
-  }
-  if (!workout) return <div style={styles.statEmpty}>Rest day</div>
-  return <div style={styles.statVal}><span style={{ fontSize:'16px' }}>{workout.name || 'Session'}</span></div>
 }
 
 // ─── SectionHeader ────────────────────────────────────────────────────────────

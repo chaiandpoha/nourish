@@ -6,7 +6,7 @@ import DayLog from '../log/DayLog.jsx'
 import MealEntry from '../log/MealEntry.jsx'
 
 export default function DaySummary({ date, onBack }) {
-  const [extra,   setExtra]   = useState(null)  // workout, weight, supplements, mood
+  const [extra,   setExtra]   = useState(null)  // weight, supplements, mood
   const [totals,  setTotals]  = useState({ calories:0, protein:0, carbs:0, fat:0, fibre:0 })
   const [refresh, setRefresh] = useState(0)
   const { user } = useAuth()
@@ -18,15 +18,14 @@ export default function DaySummary({ date, onBack }) {
   useEffect(() => {
     if (!user) return
     Promise.all([
-      db.workoutLogs.where('[userId+date]').equals([user.id, date]).toArray(),
       db.weightLog.where('[userId+date]').equals([user.id, date]).first(),
       db.supplementLog.where('[userId+date]').equals([user.id, date]).first(),
-    ]).then(([workoutLogs, weight, suppLog]) => {
-      setExtra({ workoutLogs, weight, suppLog })
+    ]).then(([weight, suppLog]) => {
+      setExtra({ weight, suppLog })
     })
   }, [date, user, refresh])
 
-  const { workoutLogs, weight, suppLog } = extra || {}
+  const { weight, suppLog } = extra || {}
   const supplements = user?.supplements || []
 
   async function toggleSupplement(name, currentLog) {
@@ -68,19 +67,6 @@ export default function DaySummary({ date, onBack }) {
 
       {/* Food log (editable tabs — same as home screen) */}
       <DayLog date={date} onTotalsChange={setTotals} reloadTrigger={refresh} />
-
-      {/* Workout */}
-      {workoutLogs?.length > 0 && (
-        <div style={s.card}>
-          <div style={s.cardLabel}>Workout</div>
-          {workoutLogs.map((w, i) => (
-            <div key={i} style={s.workoutRow}>
-              <span style={s.workoutName}>{w.name}</span>
-              {w.duration ? <span style={s.workoutMeta}>{Math.round(w.duration / 60)} min</span> : null}
-            </div>
-          ))}
-        </div>
-      )}
 
       {/* Weight */}
       {weight && (
@@ -137,10 +123,6 @@ const s = {
 
   card:        { background:'var(--bg-surface)', border:'0.5px solid var(--border-subtle)', borderRadius:'var(--r-xl)', padding:'16px', display:'flex', flexDirection:'column', gap:'10px' },
   cardLabel:   { fontSize:'11px', fontWeight:'700', color:'var(--accent)', textTransform:'uppercase', letterSpacing:'0.08em' },
-
-  workoutRow:  { display:'flex', alignItems:'center', justifyContent:'space-between', padding:'4px 0' },
-  workoutName: { fontSize:'15px', fontWeight:'500', color:'var(--text-primary)' },
-  workoutMeta: { fontSize:'13px', color:'var(--text-tertiary)' },
 
   weightVal:   { fontSize:'28px', fontWeight:'300', color:'var(--text-primary)', letterSpacing:'-0.03em' },
   weightNote:  { fontSize:'13px', color:'var(--text-tertiary)' },

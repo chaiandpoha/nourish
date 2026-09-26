@@ -1,7 +1,7 @@
 {
   "name": "Nourish",
   "short_name": "Nourish",
-  "description": "Your private health tracker \u2014 food, workouts, and progress in your own Google Drive.",
+  "description": "Your private health tracker \u2014 food and progress in your own Google Drive.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
@@ -41,18 +41,6 @@
       "short_name": "Log",
       "description": "Jump straight to food logging",
       "url": "/#/food",
-      "icons": [
-        {
-          "src": "/icons/icon-96.png",
-          "sizes": "96x96"
-        }
-      ]
-    },
-    {
-      "name": "Start Workout",
-      "short_name": "Workout",
-      "description": "Start a workout session",
-      "url": "/#/workout",
       "icons": [
         {
           "src": "/icons/icon-96.png",

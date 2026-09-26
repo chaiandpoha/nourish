@@ -20,7 +20,7 @@ npx vitest run src/db/__tests__/db.test.js
 
 ## Architecture
 
-**Nourish** is a mobile-first PWA for nutrition and workout tracking. It is deployed on Vercel. The frontend is React + Vite. There is no separate backend — AI calls go through a single Vercel serverless function at `api/ai.js`.
+**Nourish** is a mobile-first PWA for nutrition tracking. It is deployed on Vercel. The frontend is React + Vite. There is no separate backend — AI calls go through a single Vercel serverless function at `api/ai.js`.
 
 ### Data layer (offline-first, dual-store)
 
@@ -46,11 +46,11 @@ Optional PIN lock: stored as `pinHash` (PBKDF2, 200k iterations) in the user rec
 
 ### Routing
 
-HashRouter (`/#/path`). All protected routes require `householdId` — users without one are held at `HouseholdScreen` until they create or join a household. The five main screens (Home, Chat, Food, Workout, Settings) are rendered by `ProtectedApp` in `App.jsx`. The floating `MealEntry` sheet is mounted at the app shell level and is visible on all screens except `/calendar`, `/chat`, and `/workout`.
+HashRouter (`/#/path`). All protected routes require `householdId` — users without one are held at `HouseholdScreen` (`src/household/`) until they create or join a household. The main screens (Home, Chat, Food, Settings) are rendered by `ProtectedApp` in `App.jsx`; `Home.jsx` lives in `src/screens/`, the others in their respective feature directories. The floating `MealEntry` sheet (`src/log/MealEntry.jsx`) is mounted at the app shell level and is visible on all screens except `/calendar` and `/chat`. `src/log/DayLog.jsx` renders a single day's logged food entries; `src/shared/` holds cross-feature UI (nav, banners, macro rings, sync status).
 
 ### Household model
 
-Users belong to a household (`householdId`). Food batches and recipes are shared within a household. Personal data (food logs, workouts, weight, etc.) is per-user. The `shared` flag on batches controls household-wide visibility.
+Users belong to a household (`householdId`). Food batches and recipes are shared within a household. Personal data (food logs, weight, etc.) is per-user. The `shared` flag on batches controls household-wide visibility.
 
 ### AI chat
 
@@ -59,27 +59,6 @@ Users belong to a household (`householdId`). Food batches and recipes are shared
 Vision (food label scanning) uses `claude-sonnet-4-6`; chat uses `claude-haiku-4-5-20251001`.
 
 Rate limits are enforced server-side by IP (not userId) using an in-memory `Map` that resets on cold starts — intentionally simple for a personal app.
-
-### Workout module
-
-`src/workout/` contains the full workout feature:
-
-- `ExerciseDB.js` — static array of ~182 exercises, each with `id`, `name`, `muscle`, `movement`, `equipment`, `feel`, `cues[]`, and `yt` (YouTube search string). This is the authoritative exercise catalogue; it is never written to IndexedDB.
-- `WorkoutLog.jsx` — active session UI: exercise search, set logging with weight/reps/RPE, rest timer, swap exercises.
-- `WorkoutHistory.jsx` — past session browser with edit/delete.
-- `WorkoutCharts.jsx` — per-exercise progress charts (estimated 1RM, volume).
-- `MuscleVolume.jsx` — weekly volume tracking by muscle group.
-- `ProgramManager.jsx` — create/edit named workout programmes (ordered exercise lists stored as `programmes` in IndexedDB, one programme can be marked `active: 1`).
-- `DeltabolicCard.jsx` — summary card displayed on the Home screen showing last workout.
-- `ExerciseVideo.jsx` / `MovementGif.jsx` — fetch and display exercise demonstration media.
-
-Exercise thumbnails are loaded from musclewiki.com CDN at runtime; failures fall back to a coloured initials badge.
-
-**Set types** — Each set has a type cycled by tapping its number badge: `N` (Normal), `W` (Warmup), `D` (Drop set), `F` (Failure). Warmup sets are excluded from volume totals, PR detection, and finish-time stats. This distinction is stored on `workoutSets.type` and must be respected in any analytics or summary code.
-
-**Draft persistence** — Sets are written to `workoutSets` in real-time as each set is completed; `workoutLog` is created with `status: 'draft'` on the first set. A draft session is detected on next app open and can be resumed. Final upsert on "Finish" sets `status: 'complete'`.
-
-**PR detection** — A `sessionPRs` memo in `WorkoutLog.jsx` watches all completed Normal sets against the all-time best across all past sessions for that exercise. PRs surface a badge on the exercise header and a trophy on the set checkmark.
 
 ### Batches & Recipes
 
@@ -93,7 +72,7 @@ Exercise thumbnails are loaded from musclewiki.com CDN at runtime; failures fall
 
 ### Calendar & Progress
 
-`src/calendar/CalendarView.jsx` — monthly calendar showing logged data per day. `DaySummary.jsx` shows the macro and workout summary for a tapped day.
+`src/calendar/CalendarView.jsx` — monthly calendar showing logged data per day. `DaySummary.jsx` shows the macro summary for a tapped day.
 
 `src/progress/WeightLog.jsx` — body weight trend chart. `src/progress/Measurements.jsx` — body measurement tracking (waist, hips, etc.).
 
@@ -125,4 +104,4 @@ Tests use Vitest + happy-dom + `fake-indexeddb`. Test setup is in `src/__tests__
 
 ### Data model
 
-Every personal record in IndexedDB has `userId`, `dirty: 0|1`, and `updatedAt` (ISO string). Key tables: `users`, `foodLogs`, `foods`, `batches`, `workoutLogs`, `workoutSets`, `programmes`, `weightLog`, `measurements`, `stepsLog`, `supplementLog`, `mealTemplates`, `reminders`, `waterLog`, `moodLog`, `bloodWork`. The current IndexedDB schema version is 11 (see `indexedDB.js`). For full field-level details and the Supabase mirror table list, see `DESIGN.md`.
+Every personal record in IndexedDB has `userId`, `dirty: 0|1`, and `updatedAt` (ISO string). Key tables: `users`, `foodLogs`, `foods`, `batches`, `weightLog`, `measurements`, `stepsLog`, `supplementLog`, `mealTemplates`, `reminders`, `waterLog`, `moodLog`, `bloodWork`. The current IndexedDB schema version is 11 (see `indexedDB.js`). Legacy `workoutLogs`/`workoutSets`/`programmes` tables remain in the schema (unused, feature removed) rather than being migrated out. For full field-level details and the Supabase mirror table list, see `DESIGN.md`.

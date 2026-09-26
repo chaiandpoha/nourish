@@ -163,7 +163,7 @@ function StepFinish({ data, onFinish, back, error, loading, userName }) {
     <div style={s.step}>
       <div style={s.emoji}>🎉</div>
       <h2 style={s.title}>You're all set{userName ? `, ${userName.split(' ')[0]}` : ''}!</h2>
-      <p style={s.body}>Your profile is ready. Start logging food, workouts, and progress.</p>
+      <p style={s.body}>Your profile is ready. Start logging food and progress.</p>
 
       <div style={s.summaryCard}>
         <p style={s.summaryRow}>🎯 {data.macroGoals.calories} kcal · {data.macroGoals.protein}g protein</p>

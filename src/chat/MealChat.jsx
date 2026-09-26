@@ -22,7 +22,6 @@ export default function MealChat({ onClose }) {
   const [input,        setInput]        = useState('')
   const [loading,      setLoading]      = useState(false)
   const [totals,       setTotals]       = useState({})
-  const [workoutData,  setWorkoutData]  = useState(null)
   const [contextData,  setContextData]  = useState(null)
   const [error,        setError]        = useState('')
   const [logged,       setLogged]       = useState({})   // key: `${msgIdx}-${foodIdx}` → true
@@ -36,7 +35,6 @@ export default function MealChat({ onClose }) {
 
   useEffect(() => {
     loadTotals()
-    loadWorkoutData()
     loadContextData()
   }, [user])
 
@@ -79,27 +77,6 @@ export default function MealChat({ onClose }) {
     } catch {}
   }
 
-  async function loadWorkoutData() {
-    if (!user) return
-    try {
-      const [workout, steps] = await Promise.all([
-        db.workoutLogs.where('[userId+date]').equals([user.id, today]).first(),
-        db.stepsLog.where('[userId+date]').equals([user.id, today]).first(),
-      ])
-      if (!workout && !steps) return
-      const name = workout?.dayName || workout?.name || ''
-      const lowerName = name.toLowerCase()
-      const type = /run|cardio|cycling|walk|swim/.test(lowerName) ? 'cardio' : 'strength'
-      setWorkoutData({
-        logged:         !!workout,
-        name,
-        type,
-        durationMins:   workout?.duration ? Math.round(workout.duration / 60) : null,
-        caloriesBurned: steps?.caloriesBurned || null,
-      })
-    } catch {}
-  }
-
   async function handleSend(override) {
     const text = (typeof override === 'string' ? override : input).trim()
     if (!text || loading) return
@@ -120,7 +97,6 @@ export default function MealChat({ onClose }) {
         meal:        detectMeal(),
         settings:    user?.settings,
         userId:      user?.id,
-        workoutData,
         contextData,
       })
 
@@ -215,7 +191,7 @@ export default function MealChat({ onClose }) {
 
       {/* Privacy notice */}
       <div style={s.privacyNote}>
-        ℹ️ Today's macros, workout, batches, recipes and recent food history are shared with Anthropic to generate suggestions.
+        ℹ️ Today's macros, batches, recipes and recent food history are shared with Anthropic to generate suggestions.
       </div>
 
       {/* Messages */}

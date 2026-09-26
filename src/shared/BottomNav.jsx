@@ -1,11 +1,10 @@
 import { useState, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { HomeIcon, FoodIcon, WorkoutIcon, CalendarIcon, SettingsIcon } from './Icons.jsx'
+import { HomeIcon, FoodIcon, CalendarIcon, SettingsIcon } from './Icons.jsx'
 
 const TABS = [
   { path: '/',         label: 'Home',     Icon: HomeIcon     },
   { path: '/food',     label: 'Food',     Icon: FoodIcon     },
-  { path: '/workout',  label: 'Workout',  Icon: WorkoutIcon  },
   { path: '/calendar', label: 'Calendar', Icon: CalendarIcon },
   { path: '/settings', label: 'Settings', Icon: SettingsIcon },
 ]

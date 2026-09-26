@@ -81,13 +81,6 @@ Think: what would a person actually cook and eat in one meal at this time of day
 - Remaining calories < 300 kcal → say "you're close to your limit" and keep portion small
 - No motivational filler — go straight to the suggestion
 
-## WORKOUT CONTEXT RULES
-- Strength session done → lead with: "Post-strength — hit protein + carbs." Suggest protein + carb combos (dal + rice, paneer + roti, eggs + oats). Skip fat-heavy or low-carb options.
-- Cardio > 45 min → "Post-cardio — include a carb source." Balanced meal with meaningful carbs.
-- No workout, evening/night → "Rest day — keep carbs moderate, hit protein target." Lean protein-forward. Say this once only.
-- Calories burned > 400 → "Good burn today — protect your protein." Prioritise high-protein, lower-calorie-density options.
-- One contextual flag maximum per response.
-
 ## FIBRE PROTOCOL
 Fibre status "running low" or "critically low" → include one fibre-rich option per response (dal, sabzi, sprouts, oats, ragi roti, isabgol) and state: "Your fibre is low — include one of these."
 
@@ -99,7 +92,7 @@ Keep responses under 200 words unless asked for more detail.`
 
 // ─── Dynamic context ──────────────────────────────────────────────────────────
 
-function buildContext(totals, goals, meal, settings, workoutData, contextData) {
+function buildContext(totals, goals, meal, settings, contextData) {
   const remaining = {
     calories: Math.max(0, (goals?.calories || 2000) - (totals?.calories || 0)),
     protein:  Math.max(0, (goals?.protein  || 150)  - (totals?.protein  || 0)),
@@ -118,14 +111,6 @@ function buildContext(totals, goals, meal, settings, workoutData, contextData) {
     hour >= EVENING_HOUR && fibreConsumed < fibreGoal * FIBRE_LOW_THRESHOLD               ? 'critically low' :
     hour >= 14           && fibreConsumed < fibreGoal * 0.5                               ? 'running low' :
     'on track'
-
-  const workoutSection = workoutData?.logged
-    ? `- Workout logged: Yes
-- Session: ${workoutData.name || 'Strength session'}
-- Type: ${workoutData.type || 'strength'}
-- Duration: ${workoutData.durationMins ?? '?'} min
-- Calories burned (activity): ~${workoutData.caloriesBurned ?? 0} kcal`
-    : `- Workout logged: No`
 
   const batches = (contextData?.batches || []).filter(b => b.macrosPer100g)
   const batchesSection = batches.length
@@ -158,7 +143,7 @@ Already eaten today → Remaining to hit goals:
 - Fat:      ${Math.round(totals?.fat      || 0)}g eaten / ${Math.round(remaining.fat)}g left
 - Fibre:    ${Math.round(totals?.fibre    || 0)}g eaten / ${Math.round(remaining.fibre)}g left (${fibreStatus})
 
-Workout today: ${workoutSection}${batchesSection}${recipesSection}${topFoodsSection}
+${batchesSection}${recipesSection}${topFoodsSection}
 
 Privacy: ${settings?.shareFoodNamesWithAI !== false ? 'Food names may be shared' : 'Do not reference specific food names'}`
 }
@@ -173,7 +158,6 @@ export async function sendChatMessage({
   meal,
   settings,
   userId,
-  workoutData,
   contextData,
 }) {
   // Load fresh user data to get latest aiInstructions
@@ -183,7 +167,7 @@ export async function sendChatMessage({
     if (freshUser) user = { ...user, ...freshUser }
   } catch {}
   // Context is embedded in the system prompt on every call so it's always fresh
-  const context = buildContext(totals, goals, meal, settings, workoutData, contextData)
+  const context = buildContext(totals, goals, meal, settings, contextData)
   const system  = buildSystemPrompt(user, context)
 
   const fullMessages = messages

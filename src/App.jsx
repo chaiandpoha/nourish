@@ -16,11 +16,6 @@ import BatchList from './batches/BatchList.jsx'
 import WeightLog from './progress/WeightLog.jsx'
 import CalendarView from './calendar/CalendarView.jsx'
 import AdminPanel from './admin/AdminPanel.jsx'
-import ProgramManager from './workout/ProgramManager.jsx'
-import WorkoutLog from './workout/WorkoutLog.jsx'
-import WorkoutCharts from './workout/WorkoutCharts.jsx'
-import MuscleVolume from './workout/MuscleVolume.jsx'
-import WorkoutHistory from './workout/WorkoutHistory.jsx'
 import Measurements from './progress/Measurements.jsx'
 import InstallPrompt from './shared/InstallPrompt.jsx'
 import MealEntry from './log/MealEntry.jsx'
@@ -252,14 +247,13 @@ function ProtectedApp() {
           <Route path="/"             element={<HomeScreen />} />
           <Route path="/chat"         element={<ChatScreen />} />
           <Route path="/food"         element={<FoodScreen />} />
-          <Route path="/workout"      element={<WorkoutScreen />} />
           <Route path="/calendar"     element={<CalendarScreen />} />
           <Route path="/settings"     element={<SettingsScreen />} />
           <Route path="*"             element={<Navigate to="/" replace />} />
         </Routes>
       </main>
       <BottomNav />
-      {user && pathname !== '/calendar' && pathname !== '/chat' && pathname !== '/workout' && <MealEntry date={today} onLogged={handleGlobalLogged} />}
+      {user && pathname !== '/calendar' && pathname !== '/chat' && <MealEntry date={today} onLogged={handleGlobalLogged} />}
       <InstallPrompt />
     </div>
   )
@@ -399,125 +393,6 @@ function FoodScreen() {
       {tab === 'batches' && <BatchList />}
       {tab === 'recipes' && <RecipeList householdId={user?.householdId} />}
       {tab === 'labels'  && <LabelList  householdId={user?.householdId} />}
-    </div>
-  )
-}
-
-const WORKOUT_TABS = [
-  { id: 'programmes', label: 'Plans'    },
-  { id: 'history',    label: 'History'  },
-  { id: 'charts',     label: 'Charts'   },
-  { id: 'volume',     label: 'Volume'   },
-]
-
-function WorkoutScreen() {
-  const { user }                           = useAuth()
-  const [screen,        setScreen]        = useState('programmes')
-  const [activeProg,    setActiveProg]    = useState(null)
-  const [activeDay,     setActiveDay]     = useState(null)
-  const [draftWorkout,  setDraftWorkout]  = useState(null)
-  const [draftLogId,    setDraftLogId]    = useState(null)
-
-  useEffect(() => {
-    if (!user) return
-    db.workoutLogs
-      .where('userId').equals(user.id)
-      .and(l => l.status === 'draft')
-      .first()
-      .then(draft => { if (draft) setDraftWorkout(draft) })
-  }, [user])
-
-  async function resumeDraft() {
-    if (!draftWorkout) return
-    let prog = null, day = null
-    if (draftWorkout.programmeId) {
-      prog = await db.programmes.get(draftWorkout.programmeId) || null
-      if (prog && draftWorkout.dayName) {
-        day = prog.days?.find(d => d.name === draftWorkout.dayName) || null
-      }
-    }
-    setActiveProg(prog)
-    setActiveDay(day)
-    setDraftLogId(draftWorkout.id)
-    setScreen('logging')
-  }
-
-  async function discardDraft() {
-    if (!draftWorkout) return
-    await db.workoutSets.where('workoutLogId').equals(draftWorkout.id).delete()
-    await db.workoutLogs.delete(draftWorkout.id)
-    setDraftWorkout(null)
-  }
-
-  function handleStartWorkout(programme, day) {
-    setActiveProg(programme)
-    setActiveDay(day)
-    setDraftLogId(null)
-    setScreen('logging')
-  }
-
-  function handleFinish() {
-    setScreen('programmes')
-    setActiveProg(null)
-    setActiveDay(null)
-    setDraftLogId(null)
-    setDraftWorkout(null)
-  }
-
-  if (screen === 'logging') {
-    return (
-      <div style={styles.screen}>
-        <WorkoutLog
-          programme={activeProg}
-          day={activeDay}
-          draftLogId={draftLogId}
-          onFinish={handleFinish}
-          onCancel={() => setScreen('programmes')}
-        />
-      </div>
-    )
-  }
-
-  return (
-    <div style={styles.screen}>
-      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:'20px' }}>
-        <h1 style={{ ...styles.screenTitle, margin:0 }}>Workout</h1>
-        <button
-          style={{ padding:'9px 16px', background:'var(--accent)', border:'none', borderRadius:'var(--r-lg)', color:'#fff', fontSize:'14px', fontWeight:'600', cursor:'pointer', letterSpacing:'-0.01em', flexShrink:0 }}
-          onClick={() => handleStartWorkout(null, null)}
-        >
-          + Quick Start
-        </button>
-      </div>
-
-      {draftWorkout && (
-        <div style={styles.draftBanner}>
-          <div>
-            <div style={styles.draftTitle}>Unfinished workout</div>
-            <div style={styles.draftSub}>{draftWorkout.name || 'Workout'} · {draftWorkout.date}</div>
-          </div>
-          <div style={{ display:'flex', gap:'12px', alignItems:'center' }}>
-            <button style={styles.resumeBtn} onClick={resumeDraft}>Resume</button>
-            <button style={styles.discardBtn} onClick={discardDraft}>Discard</button>
-          </div>
-        </div>
-      )}
-
-      <div style={styles.tabBar}>
-        {WORKOUT_TABS.map(t => (
-          <button
-            key={t.id}
-            style={{ ...styles.tabBtn, ...(screen === t.id ? styles.tabBtnActive : {}) }}
-            onClick={() => setScreen(t.id)}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-      {screen === 'programmes' && <ProgramManager onStartWorkout={handleStartWorkout} />}
-      {screen === 'history'    && <WorkoutHistory />}
-      {screen === 'charts'     && <WorkoutCharts />}
-      {screen === 'volume'     && <MuscleVolume />}
     </div>
   )
 }
@@ -1140,7 +1015,7 @@ function MergeDuplicateProfile({ currentUserId }) {
         </div>
       ))}
       <p style={{ fontSize:'11px', color:'var(--text-tertiary)', margin:0 }}>
-        Moves all food logs, weights &amp; workouts from the old profile into yours, then removes it.
+        Moves all food logs &amp; weights from the old profile into yours, then removes it.
       </p>
     </div>
   )
@@ -1512,11 +1387,6 @@ const styles = {
   main:        { flex: 1, overflowY: 'auto', paddingTop: 'env(safe-area-inset-top, 0px)' },
   screen:      { padding: '16px 16px 16px', minHeight: '100%', animation: 'pageIn 0.25s var(--ease-out) both' },
   screenTitle: { fontSize: '26px', fontWeight: '600', margin: '0 0 20px', letterSpacing: '-0.03em', color: 'var(--text-primary)' },
-  draftBanner: { display:'flex', alignItems:'center', justifyContent:'space-between', padding:'12px 14px', background:'rgba(200,100,50,0.1)', border:'0.5px solid rgba(200,100,50,0.25)', borderRadius:'var(--r-lg)', marginBottom:'14px' },
-  draftTitle:  { fontSize:'13px', fontWeight:'700', color:'#c86432', marginBottom:'2px' },
-  draftSub:    { fontSize:'12px', color:'var(--text-secondary)' },
-  resumeBtn:   { background:'#c86432', border:'none', color:'#fff', fontSize:'13px', fontWeight:'600', cursor:'pointer', padding:'6px 12px', borderRadius:'var(--r-lg)', flexShrink:0 },
-  discardBtn:  { background:'none', border:'none', color:'#c86432', fontSize:'13px', fontWeight:'600', cursor:'pointer', padding:'0', flexShrink:0 },
   tabBar: {
     display:        'flex',
     gap:            '4px',

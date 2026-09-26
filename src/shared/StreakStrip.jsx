@@ -4,8 +4,8 @@ import { db } from '../db/db.js'
 import { localDate } from '../log/DayLog.jsx'
 
 // ─── StreakStrip ──────────────────────────────────────────────────────────────
-// 7-day glanceable streak — shows protein target hit, workout logged
-// Green dot = protein hit, workout dot = session logged, dash = nothing
+// 7-day glanceable streak — shows protein target hit
+// Green dot = protein hit, dash = nothing
 
 export default function StreakStrip({ goals }) {
   const [days,    setDays]    = useState([])
@@ -33,12 +33,6 @@ export default function StreakStrip({ goals }) {
         .equals([user.id, date])
         .toArray()
 
-      // Get workout logs for this day
-      const workouts = await db.workoutLogs
-        .where('[userId+date]')
-        .equals([user.id, date])
-        .toArray()
-
       // Sum protein
       const protein = logs.reduce((sum, l) => sum + (l.protein || 0), 0)
       const proteinGoal = goals?.protein || user?.macroGoals?.protein || 150
@@ -49,7 +43,6 @@ export default function StreakStrip({ goals }) {
         isToday:      i === 0,
         hasLogs:      logs.length > 0,
         proteinHit:   protein >= proteinGoal,
-        hasWorkout:   workouts.length > 0,
         protein:      Math.round(protein),
       })
     }
@@ -90,7 +83,7 @@ export default function StreakStrip({ goals }) {
 // ─── DayDot ───────────────────────────────────────────────────────────────────
 
 function DayDot({ day }) {
-  const { label, isToday, hasLogs, proteinHit, hasWorkout } = day
+  const { label, isToday, hasLogs, proteinHit } = day
 
   let dotStyle = styles.dotEmpty
   let dotContent = '—'
@@ -118,12 +111,6 @@ function DayDot({ day }) {
       <div style={{ ...styles.dot, ...dotStyle }}>
         {dotContent}
       </div>
-
-      {/* Workout indicator dot */}
-      <div style={{
-        ...styles.workoutDot,
-        background: hasWorkout ? 'var(--accent)' : 'transparent',
-      }} />
     </div>
   )
 }
@@ -214,11 +201,5 @@ const styles = {
     color:           'var(--text-inverse)',
     fontSize:        '18px',
     fontWeight:      '300',
-  },
-  workoutDot: {
-    width:           '4px',
-    height:          '4px',
-    borderRadius:    '50%',
-    transition:      'background 0.2s',
   },
 }

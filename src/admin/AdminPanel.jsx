@@ -52,12 +52,11 @@ export default function AdminPanel() {
     const usageMap  = {}
 
     for (const u of allUsers) {
-      const [foodLogs, workouts, weights] = await Promise.all([
+      const [foodLogs, weights] = await Promise.all([
         db.foodLogs.where('userId').equals(u.id).count(),
-        db.workoutLogs.where('userId').equals(u.id).count(),
         db.weightLog.where('userId').equals(u.id).count(),
       ])
-      usageMap[u.id] = { foodLogs, workouts, weights }
+      usageMap[u.id] = { foodLogs, weights }
     }
     setUsage(usageMap)
     setLoading(false)
@@ -225,10 +224,6 @@ export default function AdminPanel() {
                 <div style={s.statItem}>
                   <span style={s.statVal}>{usage[profile.id]?.foodLogs || 0}</span>
                   <span style={s.statLabel}>Food entries</span>
-                </div>
-                <div style={s.statItem}>
-                  <span style={s.statVal}>{usage[profile.id]?.workouts || 0}</span>
-                  <span style={s.statLabel}>Workouts</span>
                 </div>
                 <div style={s.statItem}>
                   <span style={s.statVal}>{usage[profile.id]?.weights || 0}</span>
@@ -460,7 +455,7 @@ function ProfileCard({ profile, isCurrentUser, usage, onResetPin, onDelete, onMe
                 </button>
               ) : (
                 <div style={s.confirmRow}>
-                  <span style={s.confirmText}>Move all food logs, weights & workouts from {profile.name} into your profile, then delete this profile?</span>
+                  <span style={s.confirmText}>Move all food logs & weights from {profile.name} into your profile, then delete this profile?</span>
                   <button style={{ ...s.confirmYes, background:'var(--accent)' }} onClick={() => onMerge(profile.id)}>
                     Yes, Merge
                   </button>
