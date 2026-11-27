@@ -40,16 +40,29 @@ export default function BatchList({ onLogged }) {
     if (!user || _loadingRef.current) return
     _loadingRef.current = true
     try {
+      // Snapshot the time before asking Supabase for the current batch list. A batch
+      // created/edited at or after this point may legitimately be missing from
+      // `remote` simply because its own upload hasn't landed yet — not because it was
+      // deleted remotely. Without this guard, a fast dirty-flag clear (from the save's
+      // own upload finishing before this slower GET resolves) could race the cleanup
+      // below into wrongly deleting a batch moments after it was created.
+      const fetchStartedAt = new Date().toISOString()
       const remote = await sbFetchBatches(user.householdId)
       await applyRemoteBatches(remote)
 
-      // Remove household batches deleted remotely — but never delete dirty (unsynced) batches,
-      // they may not be in Supabase yet (e.g. just created, sbSaveBatch still in flight)
+      // Remove household batches deleted remotely — but never delete dirty (unsynced)
+      // batches, or ones touched at/after this fetch started (see note above).
       if (user.householdId) {
         const remoteIds = new Set(remote.map(b => b.id))
         const localHousehold = await db.batches.toArray()
         const toRemove = localHousehold
-          .filter(b => b.householdId === user.householdId && !remoteIds.has(b.id) && !b.dirty && !b.closed)
+          .filter(b =>
+            b.householdId === user.householdId &&
+            !remoteIds.has(b.id) &&
+            !b.dirty &&
+            !b.closed &&
+            (b.updatedAt || '') < fetchStartedAt
+          )
           .map(b => b.id)
         if (toRemove.length) await db.batches.bulkDelete(toRemove)
       }
